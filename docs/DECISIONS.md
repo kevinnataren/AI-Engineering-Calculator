@@ -7,7 +7,7 @@ This file records decisions that should not be rediscovered from scratch in ever
 
 **Reason:** It is smaller than the Pi 5, has already run the calculator software successfully, and fits the TI-83 Plus enclosure better.
 
-**Status:** Locked unless a future hardware revision explicitly replaces it.
+**Status:** Original prototype. See D018 for the smaller Rev A trial target.
 
 ---
 
@@ -144,3 +144,11 @@ The photo shows 50 contacts with offset arrows. A new 10 × 5 electrical map liv
 ## D020 — Regulator on leads
 
 D009 and D010 remain experiments. The regulator height and the rear battery tray conflict risk make an unverified fixed module footprint a bad fit for D011. Carry raw and regulated positive rails separately, use a fused switched harness and a remote converter, and verify polarity, current and clearances before connecting the Pi. No charging circuit. No battery approval or fabrication release.
+
+## D021 — Pi application and session ownership
+
+Keep the original gpt-6-astra model by default, with an optional OPENAI_MODEL override. Create the client only for an explicit request. The earlier hardcoded working directory and immediate client construction made portable deployment and offline startup fragile. Store new settings outside Git and resolve the course file from the checkout. Keep photos in RAM. Use monotonic expiry and generation checks on the Tk thread so a cleared answer cannot return from a worker.
+
+## D022 — Input and startup
+
+Read the Pi UART only when KEYPAD_PORT selects it. Keep automatic USB retries for the current rig. Provide a touch keyboard for AI and an exit control on HOME. Activate desktop login explicitly after testing, with backup of a previous labwc entry. Restrict calculator input to arithmetic, the supported math functions, constants and x to avoid interpreting typed source as Python.

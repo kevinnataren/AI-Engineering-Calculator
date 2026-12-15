@@ -5,6 +5,9 @@ from pathlib import Path
 import re
 import sexpdata
 
+if not __debug__:
+    raise SystemExit("Run without Python optimization to enable assertions.")
+
 root = Path(__file__).resolve().parents[1]
 pcb = sexpdata.loads((root / 'Keystone.kicad_pcb').read_text())
 layout = (root.parent / 'esp32_keypad/src/layout.h').read_text()
@@ -77,3 +80,32 @@ def edges(p):
 assert edges(profile['outline']) == {tuple(sorted((local(get(l,'start')),local(get(l,'end'))))) for l in fields(pcb,'gr_line')}
 assert {tuple(c) for c in profile['holes']} == {(*local(get(c,'center')), round(2*(get(c,'end')[1]-get(c,'center')[1]),4)) for c in fields(pcb,'gr_circle')}
 print('PASS: 50 contact pairs, legacy commands, GPIO, power, UART, outline and cutouts')
+
+# Optional independent cross-check of pad numbers, dimensions and orientation.
+from os import environ
+lib = Path(environ.get('KICAD10_FOOTPRINT_DIR','/usr/share/kicad/footprints'))
+for own, standard, count in [('S3','RF_Module.pretty/ESP32-S3-WROOM-1U',41),
+                             ('SOT23_5','Package_TO_SOT_SMD.pretty/SOT-23-5',5)]:
+    external = lib / (standard+'.kicad_mod')
+    if not external.is_file():
+        print(f'SKIP optional footprint comparison, missing {external}')
+        continue
+
+    def lands(filename):
+        fp = sexpdata.loads(filename.read_text())
+        dims = {}
+        for pad in fields(fp,'pad'):
+            if not pad[1] or str(pad[2]) != 'smd':
+                continue
+            x, y, *angle = get(pad,'at')[1:]
+            size = get(pad,'size')[1:]
+            if angle and angle[0] % 180 == 90:
+                size.reverse()
+            dims[pad[1]] = (x, y, *size)
+        return dims
+    actual = lands(root / 'KEY.pretty' / (own+'.kicad_mod'))
+    reference = lands(external)
+    assert len(actual) == count
+    for number, dims in actual.items():
+        assert reference.get(number) == dims, (own, number, dims, reference.get(number))
+    print(f'PASS: {own} matches {count} KiCad copper land centers and extents')

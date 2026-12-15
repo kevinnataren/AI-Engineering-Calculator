@@ -2,7 +2,10 @@
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
 ./verify.sh
-if grep -q '^- \[ \]' ../docs/VALIDATION.md || ! grep -q '^Release signed: .\+' ../docs/VALIDATION.md; then
+record=../docs/VALIDATION.md
+if [[ ! -s "$record" ]] || grep -qE '^ *- \[ \]' "$record" ||
+   [[ $(grep -cE '^- \[x\]' "$record") -lt 8 ]] ||
+   ! grep -qE '^Release signed: [[:alnum:]]+' "$record"; then
     echo "Hold. Physical checks or release signature pending in docs/VALIDATION.md."
     exit 1
 fi

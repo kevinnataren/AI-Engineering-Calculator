@@ -46,3 +46,9 @@ CAMERA: Complete
 
 ### Next Stage
 Integrate the ESP32 and physical calculator keypad.
+
+## 2026-12-15 · Rev A
+
+Branched from the knowledge base at 8b193ff. Reviewed the donor and Zero 2 W photos, prior software, membrane layout and [technical references](SOURCES.md). Created a new two-layer KiCad design with local libraries, 50 interleaved contacts, rear ESP32-S3 module, separate battery and 5 V paths, UART, service pads and printable alignment sheet. Moved conversion off-board and kept CSI direct. Recorded all provisional geometry in pcb/mechanical.
+
+Preserved the 6 × 6 USB firmware profile and added the 10 × 5 serial build. Reworked Pi installation, AI configuration, camera/AI worker lifecycle, 15-minute expiry, keyboard and keypad navigation. Tested with a virtual serial cable and simulated API. [Checks and reproduction](TESTS.md) passed on the host. No photos or API keys were sent. Physical fit, protected battery feasibility and live testing remain open in [VALIDATION](VALIDATION.md). No manufacturing files released.
