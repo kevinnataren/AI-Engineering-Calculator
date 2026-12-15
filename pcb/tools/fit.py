@@ -58,14 +58,15 @@ def draw(x,y,back=False):
             label(a,b-3.9,k['legend'],4.4,teal,True,True)
     else:
         c.setStrokeColor(teal)
-        for a,b,w,h,name in [(36.25,19.5,65,30,'Pi Zero 2 W   /   65 x 30'),
+        for a,b,w,h,name in [(36.25,19.025,65,30,'Pi Zero 2 W   /   65 x 30'),
                              (27,54,19.6,20.8,'S3'),(44.6,48.5,15,12,'3.3 V'),
                              (10,52,14,15,'UART'),(61,57,10,26,'5 V'),
                              (61,103,9,6,'BAT')]:
             c.rect(u(a)-w/2,v(b)-h/2,w,h)
             label(u(a),v(b)-.9,name,7.2,teal,True,True)
-        label(u(36.25),v(75),'Check battery tray depth here',8,ink,False,True)
-        label(u(36.25),v(82),'Converter location still open',8,warn,True,True)
+        label(u(36.25),v(74),'Pi body only. Opening gap 0.225 mm',7.5,warn,True,True)
+        label(u(36.25),v(80),'Check battery tray depth here',8,ink,False,True)
+        label(u(36.25),v(86),'Converter location still open',8,warn,True,True)
 
 
 label(16,260,'AI ENGINEERING CALCULATOR    /    HARDWARE     01',9,teal,True)

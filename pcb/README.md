@@ -10,6 +10,8 @@ The images show bare copper and mask renders. They do not simulate component hei
 
 ## Geometry and fabrication
 
+See the [virtual fit review](../docs/FIT_REVIEW.md) for the corrected Pi body position, photo comparison and clearance limits.
+
 The keypad occupies the lower bay. The top stays open for the existing HDMI controller, display and direct CSI cable. A rear keep-out reserves a 65 × 30 mm projection for a Pi. It provides no allowance for cable protrusion. There is no claim that the Pi, display, converter and cells all fit with the cover closed.
 
 The [50 contact centers](mechanical/keys.csv) and [profile](mechanical/profile.json) are in mm from a common front-view datum at KiCad (65,40). The front is F.Cu and rear is B.Cu. Each SW footprint has two exposed interleaved combs, no paste and a single intentional mask opening limited to the contact. Tent all vias on both sides. Use a flat finish such as ENIG for prototype testing. Inspect contact resistance and wear before selecting a production finish. J1 through J6 are solder or probe pads. Keep adhesive and solder away from carbon pills.

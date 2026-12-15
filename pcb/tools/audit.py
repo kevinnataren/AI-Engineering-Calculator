@@ -109,3 +109,31 @@ for own, standard, count in [('S3','RF_Module.pretty/ESP32-S3-WROOM-1U',41),
     for number, dims in actual.items():
         assert reference.get(number) == dims, (own, number, dims, reference.get(number))
     print(f'PASS: {own} matches {count} KiCad copper land centers and extents')
+
+# Verify the rear keep-out and drawing show the same Pi body. Coordinates
+# on the local drawing are measured from (65,40). Cable volumes are unknown.
+zone, = [z for z in fields(pcb,'zone') if fields(z,'keepout')]
+xy = [local(t) for t in fields(get(get(zone,'polygon'),'pts'),'xy')]
+x0,y0 = min(xy)
+x1,y1 = max(xy)
+assert set(xy) == {(x,y) for x in (x0,x1) for y in (y0,y1)}
+assert any(local(get(r,'start'))==(x0,y0) and local(get(r,'end'))==(x1,y1)
+           for r in fields(pcb,'gr_rect'))
+assert (round(x1-x0,4),round(y1-y0,4)) == (65,30)
+assert (x0,y0)==(3.75,4.025), 'Review fit sheet and Pi location'
+from math import hypot
+for cx,cy,d in profile['holes']:
+    gap = hypot(max(x0-cx,0,cx-x1),max(y0-cy,0,cy-y1))-d/2
+    assert gap > 0, ('Pi intersects opening',cx,cy,gap)
+    if gap<1:
+        print(f'REVIEW: Pi body to opening at ({cx},{cy}) = {gap:.3f} mm')
+# Exact minimum distance to the axis-aligned boundary in the upper bay.
+clearances = []
+for (a,b),(c,d) in zip(profile['outline'],profile['outline'][1:]+profile['outline'][:1]):
+    if min(b,d)>40:
+        continue
+    assert a==c or b==d
+    clearances.append(hypot(max(x0-max(a,c),min(a,c)-x1,0),
+                            max(y0-max(b,d),min(b,d)-y1,0)))
+assert min(clearances)>0
+print(f'REVIEW: Pi body to nearest edge = {min(clearances):.3f} mm. Physical fit pending.')

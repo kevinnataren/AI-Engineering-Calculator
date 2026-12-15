@@ -12,4 +12,6 @@
 
 The compact target uses **Zero 2 W**, direct CSI, mini HDMI and OTG touch. The 3 A+ remains a fallback. Four AAA cells are a proposed experiment only. No fabrication order, battery approval, deployment, live API call or on-device test was performed in this revision.
 
+[Virtual fit review](FIT_REVIEW.md) corrected the Pi projection. Only 0.225 mm of nominal clearance remains, excluding cable and fastener volumes.
+
 Read [hardware](hardware.md) and [software](software.md) before testing. Record measurements in [validation](VALIDATION.md). The [printable overlay](../pcb/mechanical/fit-letter.pdf) is a verification tool. Do not upload it as production data.

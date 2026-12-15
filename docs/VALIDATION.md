@@ -1,5 +1,7 @@
 # Rev A validation record
 
+[Virtual fit review](FIT_REVIEW.md) found a 0.25 mm projected overlap. The revised Pi position leaves 0.225 mm minimum nominal clearance. Physical clearance is unverified.
+
 Electronic design checks passed on 2026-12-15. Physical sign-off pending.
 The design has never been measured in a closed donor or tested under load here.
 Record operator, date, board revision, instrument and results next to each physical check.
