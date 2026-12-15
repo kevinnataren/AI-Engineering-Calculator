@@ -132,3 +132,15 @@ This file records decisions that should not be rediscovered from scratch in ever
 **Decision:** The Git repository, especially `AGENTS.md` and `docs/`, is the durable project memory for future Codex work.
 
 **Reason:** Chat history is too long and too fragile to serve as the authoritative project specification.
+
+## D018 — Rev A handheld target, 2026-12-15
+
+The smaller board in the latest product photo is a Zero 2 W. Evaluate its headerless 65 × 30 mm footprint in the handheld. D001 remains the tested fallback, and Pi 5 remains the development host. Mini HDMI, a 22-to-15 camera cable and one USB OTG port change the harness. Keep the only data USB for touch. Implement D012 as a receive-only 115200 UART on the Pi. Physical tests on Zero 2 W are pending.
+
+## D019 — Original membrane and compact controller
+
+The photo shows 50 contacts with offset arrows. A new 10 × 5 electrical map lives in a separate firmware build. This preserves D008 on the original board. Rev A uses a radio-idle ESP32-S3-WROOM-1U-N8 with an external-antenna socket, local 3.3 V LDO and exposed flash pads. The Pi handles networking. A keypad-only outline keeps the original display area open. Dimensions are estimates until the D014 check.
+
+## D020 — Regulator on leads
+
+D009 and D010 remain experiments. The regulator height and the rear battery tray conflict risk make an unverified fixed module footprint a bad fit for D011. Carry raw and regulated positive rails separately, use a fused switched harness and a remote converter, and verify polarity, current and clearances before connecting the Pi. No charging circuit. No battery approval or fabrication release.
