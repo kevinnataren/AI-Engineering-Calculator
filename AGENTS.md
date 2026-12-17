@@ -17,9 +17,9 @@ Project rules:
 1. Preserve tested behavior unless the task explicitly changes it.
 2. Keep generic camera solving separate from ECE 361 course-mode behavior.
 3. Preserve multi-image camera solving and camera-session memory unless explicitly changed.
-4. The final compute target is Raspberry Pi 3 Model A+; Raspberry Pi 5 is development hardware.
+4. Evaluate Pi Zero 2 W for Rev A. Preserve Raspberry Pi 3 Model A+ support and Pi 5 development support.
 5. The display target is the Waveshare 2.8-inch 480x640 portrait touchscreen.
-6. The current ESP32-S3 firmware uses a 6x6 keypad matrix with 36 commands.
+6. Keep the original 6x6 USB profile and the Rev A 10x5 UART profile buildable.
 7. Never assume a power source is safe for the Pi without verifying voltage, current capability, and polarity.
 8. PCB mechanical fit and keypad alignment must be verified at 1:1 scale before fabrication.
 9. Keep the keypad-contact side of the custom PCB flat where possible.

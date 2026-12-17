@@ -1,0 +1,22 @@
+Reference,Qty,Part or requirement,Package,Assembly note
+U1,1,ESP32-S3-WROOM-1U-N8,KEY:S3,Back - 8 MB flash no PSRAM. Keep radio off. Reflow center pad
+U2,1,AP2112K-3.3TRG1,SOT-25,Back - 3.3 V LDO. Check pin 1 and temperature
+C1 C2 C4,3,10 uF 16 V X5R or X7R,0805,Verify effective capacitance at rail bias
+C3,1,100 nF 16 V X7R,0805,High frequency bypass
+C5,1,1 uF 16 V X7R,0805,Reset delay
+R1 R2,2,10 kOhm 1 percent,0805,EN and BOOT pull-ups
+R3,1,1 kOhm 1 percent,0805,UART series isolation
+SW1-SW50,50,Exposed ENIG membrane contacts,Pill,No paste or component - reuse donor membrane
+J1-J4,4,5 mm pitch wire lands,P2_500,No connector fitted - use strain relief
+J5,1,Key TX and GND,P2_254,3.3 V logic only
+J6,1,Service pads,P5_254,Temporary probes
+TP1,1,3.3 V rail probe,P1_254,No component
+External,1,Pi Zero 2 W unpopulated header,65 x 30 mm,Trial target. 3 Model A+ supported externally
+External,1,Waveshare 2.8 inch HDMI LCD H 480x640,SKU 21316,Verify controller revision and cable height
+External,1,Camera Module 3 Wide NoIR,IMX708,Direct CSI. 15-to-22 pin standard-mini camera ribbon for Zero
+External,1,Mini HDMI to HDMI lead,Low profile,Check both ends and bend space
+External,1,USB micro OTG host to USB-C data harness,Low profile,Touch interface and display supply per controller guide
+External,1,Regulated 5 V micro USB power lead for Pi,Strain relieved,One source only
+External,1,Pololu S13V30F5 number 4082,22.9 x 22.9 x 9.7 mm,Engineering candidate. Test separately. No fixed mounting footprint
+External,1,Pack fuse plus holder and rated DC switch,Inline,Select from measured current and harness limits before fitting cells
+External,4,Matched AAA cells in series,Original tray,Experimental only. No charging. Low voltage protection still required
