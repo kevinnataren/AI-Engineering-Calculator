@@ -20,3 +20,5 @@ Reviewed 2026-12-15. Manufacturer data defines interfaces and limits. It cannot 
 The repository stores editable designs and measurement tables. Private reference photos, credentials, personal screenshots and captured questions are excluded from this change.
 
 For power context, the [Raspberry Pi Zero 2 W page](https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/) points to the [official Micro USB supply](https://www.raspberrypi.com/products/micro-usb-power-supply/), rated 5.1 V / 2.5 A. This is a supply rating, not a measurement of this calculator's load or approval of the 4 AAA experiment. Assembly current, rail stability and protection still require validation.
+
+Waveshare's [2.8inch HDMI LCD (H) drawing](https://www.waveshare.com/product/2.8inch-hdmi-lcd-h.htm) labels a 66.50 x 56.00 mm overall front-view envelope. These are manufacturer drawing dimensions, not measurements of this module or the TI donor. The drawing alone does not establish tolerances, installed depth, plugged-cable clearance or shell fit; verify the actual module and assembly before fabrication.
