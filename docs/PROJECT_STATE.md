@@ -15,3 +15,10 @@ The compact target uses **Zero 2 W**, direct CSI, mini HDMI and OTG touch. The 3
 [Virtual fit review](FIT_REVIEW.md) corrected the Pi projection. Only 0.225 mm of nominal clearance remains, excluding cable and fastener volumes.
 
 Read [hardware](hardware.md) and [software](software.md) before testing. Record measurements in [validation](VALIDATION.md). The [printable overlay](../pcb/mechanical/fit-letter.pdf) is a verification tool. Do not upload it as production data.
+## Verification update - 2026-12-29
+
+The [calculator tests workflow](../.github/workflows/calculator-tests.yml) passed on GitHub-hosted Ubuntu 24.04 in [run #1](https://github.com/kevinnataren/AI-Engineering-Calculator/actions/runs/52578173836): 13 Python tests and both LEGACY and REV_A matrix tests passed. These are offline tests, not target-device validation. GitHub reported a Node.js 20 deprecation warning for actions/checkout.
+
+The independent [KiCad 10.0.9 review](../pcb/checks/verification-2026-12-29-kicad10.txt) recorded zero baseline ERC and DRC violations, zero unconnected items, and zero schematic parity issues, with some check categories ignored by the project rules. A scratch run with all checks enabled reported 57 missing-courtyard warnings; the report explains which footprints are affected.
+
+Donor geometry, fit and tolerances, power behavior, and on-device operation remain unverified. Fabrication remains on hold.
