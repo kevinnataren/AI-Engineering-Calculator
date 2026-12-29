@@ -18,3 +18,5 @@ Reviewed 2026-12-15. Manufacturer data defines interfaces and limits. It cannot 
 | [API data controls](https://developers.openai.com/api/docs/guides/your-data) | Scope of response storage settings |
 
 The repository stores editable designs and measurement tables. Private reference photos, credentials, personal screenshots and captured questions are excluded from this change.
+
+For power context, the [Raspberry Pi Zero 2 W page](https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/) points to the [official Micro USB supply](https://www.raspberrypi.com/products/micro-usb-power-supply/), rated 5.1 V / 2.5 A. This is a supply rating, not a measurement of this calculator's load or approval of the 4 AAA experiment. Assembly current, rail stability and protection still require validation.
