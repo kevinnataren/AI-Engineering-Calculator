@@ -28,3 +28,9 @@ Inspect both copper layers, mask clearances, cutouts, edge and drills in a secon
 3. Power off before attaching the Pi. Test the complete stack on regulated power. Capture three pages, solve once, switch modes during the request and verify clear and timeout. Test without Wi-Fi and after reboot.
 4. Measure current and voltage at the Pi through boot, screen brightness changes, capture and Wi-Fi bursts. Record peak current, minimum voltage and temperatures. Check for throttling and resets. Repeat in the shell.
 5. Only with independently qualified protection, repeat on the battery path. Measure runtime to safe shutdown. Reject any cell reversal, overheating, undervoltage or reboot. Never charge cells through this PCB.
+
+## External validation deliverables
+
+Ask a prospective contractor to state scope, price and lead time, including whether they will source a TI-83 Plus donor and provide measurement drawings or CAD files. Record the donor revision, measurement method and tolerances; distinguish measured geometry from estimates. Deliverables should cover the outline, holes, membrane contacts, assembly stack-up and cable clearances, plus power and device test results. This checklist is not authorization for fabrication or purchase.
+
+Raspberry Pi's [monitoring-voltage guidance](https://www.raspberrypi.com/documentation/computers/config_txt.html) says to keep supply voltage above 4.8 V for reliability and describes low-voltage detection below 4.63 V (±5%). Record voltage at the Pi during startup and realistic loads, including transients and the measurement method. These values do not verify this assembly or define battery protection.
