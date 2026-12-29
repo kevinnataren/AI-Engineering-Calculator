@@ -1,0 +1,13 @@
+AI Engineering Calculator - KiCad 10 review, 2026-12-29
+
+Source: downloaded ZIP of kevinnataren/AI-Engineering-Calculator, branch rev-a-zero2w. The branch page showed head 647b639 during this review. These checks were run on the extracted snapshot, not on fabricated hardware.
+
+KiCad 10.0.9 project schematic ERC: 0 errors and 0 warnings. See erc-2026-12-29-kicad10.rpt. Four check categories were ignored: single-use global labels, four-way junctions, SPICE model issues, and assigned footprints not matching symbol filters.
+
+KiCad 10.0.9 project PCB DRC: zone refill and schematic parity test enabled. The UI reported 0 violations, 0 unconnected items, and 0 schematic parity issues. See drc-2026-12-29-kicad10.rpt. Five check categories were  ignored: missing courtyard, track endpoint not centered on via, tuning profile track geometries, footprint not matching symbol filters, and footprint component type not matching pads.
+
+These are rules checks, not verification of fit, power or assembly. The 0.225 mm clearance in the project fit review is modeled, not a verified tolerance. Donor membrane, holes, shell clearances, heights and routing remain unverified. Power tests, assembled keypad scanning and on-device software tests remain open. Fabrication remains on hold pending physical validation.
+
+No schematic or PCB was saved or converted. The reports do not resolve ignored checks. The cited TI83x redesign supports pitch plausibility, not exact original donor geometry; see SOURCES.md and FIT_REVIEW.md. TI83x is pjschinske's third-party design, not the donor board.
+
+Follow-up diagnostic on a separate scratch copy: the originally ignored ERC and DRC categories were changed to Warning for this test only; the original project rules were not changed. With all categories enabled, ERC reported 0 errors, 0 warnings and 0 ignored tests. DRC with zone refill and schematic parity enabled reported 0 errors, 57 warnings, 0 unconnected items, 0 parity issues and 0 ignored tests. The warnings include footprints without defined courtyards, so courtyard-based clearance checking is incomplete. See erc-all-checks-2026-12-29.rpt and drc-all-checks-2026-12-29.rpt. This diagnostic does not establish physical fit, power safety, or device operation.

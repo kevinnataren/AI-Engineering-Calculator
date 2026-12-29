@@ -1,0 +1,185 @@
+** Drc report for Keystone.kicad_pcb **
+** Created on 2026-12-29T09:40:16 **
+** Report includes: Errors, Warnings **
+
+** Found 57 DRC violations **
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(73.2500 mm, 71.7000 mm): Footprint SW11
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(129.2500 mm, 46.0000 mm): Footprint SW5
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(87.2500 mm, 61.8000 mm): Footprint SW7
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(101.2500 mm, 46.0000 mm): Footprint SW3
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(101.2500 mm, 91.5500 mm): Footprint SW23
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(73.2500 mm, 121.5000 mm): Footprint SW36
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(132.8500 mm, 63.8500 mm): Footprint SW10
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(115.2500 mm, 121.5000 mm): Footprint SW39
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(87.2500 mm, 71.7000 mm): Footprint SW12
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(87.2500 mm, 131.5000 mm): Footprint SW42
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(113.3000 mm, 63.9000 mm): Footprint SW9
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(73.2500 mm, 141.4000 mm): Footprint SW46
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(87.2500 mm, 46.0000 mm): Footprint SW2
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(73.2500 mm, 61.8000 mm): Footprint SW6
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(115.2500 mm, 81.6500 mm): Footprint SW19
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(101.2500 mm, 111.5500 mm): Footprint SW33
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(129.2500 mm, 91.5500 mm): Footprint SW25
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(73.2500 mm, 101.5500 mm): Footprint SW26
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(101.2500 mm, 81.6500 mm): Footprint SW18
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(129.2500 mm, 142.1500 mm): Footprint SW50
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(129.2500 mm, 81.6500 mm): Footprint SW20
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(87.2500 mm, 91.5500 mm): Footprint SW22
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(115.2500 mm, 141.4000 mm): Footprint SW49
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(73.2500 mm, 111.5500 mm): Footprint SW31
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(101.2500 mm, 131.5000 mm): Footprint SW43
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(73.2500 mm, 81.6500 mm): Footprint SW16
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(115.2500 mm, 91.5500 mm): Footprint SW24
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(129.2500 mm, 131.5000 mm): Footprint SW45
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(87.2500 mm, 111.5500 mm): Footprint SW32
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(123.0000 mm, 56.4500 mm): Footprint SW14
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(87.2500 mm, 121.5000 mm): Footprint SW37
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(87.2500 mm, 101.5500 mm): Footprint SW27
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(101.2500 mm, 71.7000 mm): Footprint SW13
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(129.2500 mm, 111.5500 mm): Footprint SW35
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(73.2500 mm, 131.5000 mm): Footprint SW41
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(115.2500 mm, 111.5500 mm): Footprint SW34
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(87.2500 mm, 141.4000 mm): Footprint SW47
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(101.2500 mm, 121.5000 mm): Footprint SW38
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(115.2500 mm, 46.0000 mm): Footprint SW4
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(101.2500 mm, 61.8000 mm): Footprint SW8
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(101.2500 mm, 141.4000 mm): Footprint SW48
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(115.2500 mm, 101.5500 mm): Footprint SW29
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(87.2500 mm, 81.6500 mm): Footprint SW17
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(123.0000 mm, 71.3000 mm): Footprint SW15
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(115.2500 mm, 131.5000 mm): Footprint SW44
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(73.2500 mm, 91.5500 mm): Footprint SW21
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(101.2500 mm, 101.5500 mm): Footprint SW28
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(73.2500 mm, 46.0000 mm): Footprint SW1
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(129.2500 mm, 121.5000 mm): Footprint SW40
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(129.2500 mm, 101.5500 mm): Footprint SW30
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(126.0000 mm, 97.0000 mm): Footprint J3
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(73.5000 mm, 88.0000 mm): Footprint J5
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(126.0000 mm, 143.0000 mm): Footprint J1
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(126.0000 mm, 106.0000 mm): Footprint J2
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(126.0000 mm, 88.0000 mm): Footprint J4
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(75.2000 mm, 96.0000 mm): Footprint J6
+[missing_courtyard]: Footprint has no courtyard defined
+    Local override; warning
+    @(111.0000 mm, 91.0000 mm): Footprint TP1
+
+** Found 0 unconnected pads **
+
+** Found 0 Footprint errors **
+
+** Ignored checks **
+    - None
+
+** End of Report **
