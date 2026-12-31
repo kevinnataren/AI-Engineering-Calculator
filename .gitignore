@@ -17,3 +17,15 @@ ai_test.py
 main_before_indent_fix.py
 camera_capture_*.jpg
 .pio/
+
+# Local credentials, generated outputs and KiCad workspace
+*.kicad_prl
+*.lck
+*-backups/
+fp-info-cache
+~*
+*.before_*
+*.local
+*.key
+ece361_method_backup.txt
+pcb/out/

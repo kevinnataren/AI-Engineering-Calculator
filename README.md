@@ -1,147 +1,33 @@
 # AI Engineering Calculator
 
-A custom handheld engineering calculator built around a Raspberry Pi, ESP32-S3, camera, physical keypad, touchscreen display, and AI.
+Kevin Nataren · Electrical Engineering
 
-The goal of this project is to create a portable calculator-style device that combines traditional scientific calculator functions with engineering reference tools, AI assistance, and camera-based problem solving.
+**Rev A is a routed design for prototype review. Fabrication is on hold.** The software also runs with the original USB keypad or touchscreen alone. The handheld target is a TI-83 Plus shell, its original membrane, a headerless Raspberry Pi Zero 2 W and a Waveshare 480 × 640 portrait display.
 
-## Current Features
+[Start on Raspberry Pi](docs/software.md) · [PCB and schematic](pcb/README.md) · [Print the fit sheet](pcb/mechanical/fit-letter.pdf) · [Wiring](docs/hardware.md) · [Validation](docs/VALIDATION.md)
 
-- Scientific calculator
-- Degree and radian modes
-- Offline engineering formula library
-- AI engineering assistant over Wi-Fi
-- Camera-based engineering problem solving
-- Up to 3 photos for one continuous problem
-- ESP32-S3 6x6 physical keypad
-- Physical navigation and scrolling
-- Waveshare 2.8-inch 480x640 touchscreen
-- Fullscreen calculator interface
-- Automatic startup
-- Automatic ESP32 serial reconnection
-
-## Calculator Modes
-
-### CALC
-Offline scientific calculator supporting common mathematical operations including:
-
-- Addition, subtraction, multiplication, division
-- Trigonometric functions
-- Logarithms
-- Square roots
-- Powers
-- Pi
-- Degree and radian modes
-
-### AI
-Allows the user to type engineering or math questions and receive short, readable, step-by-step solutions.
-
-Responses are formatted for a small calculator display using:
-
-- Given
-- Formula
-- Convert
-- Substitute
-- Solve
-- Answer
-
-### CAMERA
-Uses the Raspberry Pi camera to capture math or engineering problems.
-
-Up to three photos can be captured for one continuous problem. The images are sent together to an AI vision model, which reads the complete problem and returns a structured solution on the calculator interface.
-
-### ENGINEERING
-Offline engineering formula library containing sections for:
-
-- Circuits
-- Electronics
-- Signals
-- Electromagnetics
-- RF and Antennas
-- Probability
-- Engineering constants
-
-## Hardware
-
-Current development hardware:
-
-- Raspberry Pi 5
-- Raspberry Pi Camera Module 3 Wide NoIR
-- ESP32-S3
-- Waveshare 2.8-inch 480x640 HDMI LCD
-
-Final handheld hardware:
-
-- Raspberry Pi 3 Model A+
-- ESP32-S3 keypad controller
-- Waveshare 2.8-inch 480x640 HDMI LCD
-- Raspberry Pi Camera Module 3 Wide NoIR
-- Physical calculator keypad
-- Rechargeable battery system
-- USB-C charging
-- Calculator-style donor enclosure
-
-## Project Status
-
-| Feature | Status |
+| Keypad face | Component side |
 |---|---|
-| Main interface | Complete |
-| Scientific calculator | Complete |
-| Engineering formulas | Complete |
-| AI mode | Complete |
-| Multi-image camera solver | Complete |
-| ESP32-S3 6x6 keypad firmware | Complete |
-| Physical keypad integration | Complete |
-| Waveshare display integration | Complete |
-| Fullscreen UI optimization | Complete |
-| Automatic startup | Complete |
-| ESP32 automatic reconnect | Complete |
-| Raspberry Pi 3 A+ deployment | Tested |
-| Portable battery system | In progress |
-| Final donor enclosure | Pending hardware |
+| ![50 membrane contacts on the front of Rev A](pcb/checks/top.png) | ![Back of Rev A showing power, keypad module and serial connections](pcb/checks/bottom.png) |
 
-## System Architecture
+## Using the calculator
 
-Camera -> Raspberry Pi 3 A+ -> Waveshare LCD
+| Mode | Function | Connection |
+|---|---|---|
+| CALC | Scientific arithmetic, trig in degrees or radians, roots, logs, powers and constants | Offline |
+| ENGINEERING | Seven formula sheets, including circuits, electromagnetics and probability | Offline |
+| AI | Type with KEYS or a keyboard and submit a question for a compact worked solution | Wi-Fi and a configured OpenAI API key |
+| CAMERA | Take 1–3 pictures in order. Select GENERAL or ECE 361 and solve as one problem | Capture locally, submit over Wi-Fi |
 
-6x6 Physical Keypad -> ESP32-S3 -> USB Serial -> Raspberry Pi 3 A+
+The Pi runs the interface. OpenAI processes submitted questions and images in the cloud. The ESP32-S3 reads the keys. No API key is stored in this repository. Camera sessions survive mode switches and expire 15 minutes after the last successful capture or answer. CLEAR removes the session immediately.
 
-Raspberry Pi 3 A+ -> Wi-Fi -> AI API
+## Evidence and remaining work
 
-## Software
+- [Electrical checks](pcb/checks/erc.txt) and [layout checks](pcb/checks/drc.txt) passed, including schematic parity.
+- [Both firmware builds](pcb/checks/build.txt) compiled. [Software tests](docs/TESTS.md) cover the SDK with simulated responses, serial input, math and sessions.
+- PCB dimensions are estimates from photos. The [physical checks](docs/VALIDATION.md) require a real shell and instruments. The battery system is experimental. Do not connect raw cells to the Pi.
+- The prior prototype used a Pi 5 or Pi 3 A+ and a 6 × 6 USB development keypad. That history does not verify the new 50-key board, its battery life or the Zero 2 W assembly.
 
-The current software is written primarily in Python.
+## Project record
 
-Main technologies include:
-
-- Python
-- Tkinter
-- SymPy
-- OpenAI API
-- Raspberry Pi camera tools
-- PySerial
-- Multithreading
-- PlatformIO / Arduino framework for ESP32-S3 firmware
-
-## Raspberry Pi Deployment
-
-The project includes setup_pi.sh and requirements.txt for installing the required Raspberry Pi system packages, creating the Python virtual environment, and installing Python dependencies.
-
-The calculator is configured to launch automatically when the Raspberry Pi desktop starts.
-
-## Current Development Stage
-
-The core software and electronics interfaces are operational.
-
-Remaining work is focused on:
-
-- Portable power integration
-- Final physical keypad construction
-- Internal component placement
-- Donor enclosure modification
-- Final handheld assembly and testing
-
-## Author
-
-Kevin Nataren
-
-Electrical Engineering student
+[Current state](docs/PROJECT_STATE.md) · [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Milestones](docs/milestones.md) · [Build log](docs/project_log.md) · [References](docs/SOURCES.md)

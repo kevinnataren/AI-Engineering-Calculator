@@ -1,4 +1,6 @@
-# PCB Plan
+# Original PCB plan
+
+Historical design brief. The current [Rev A design](../pcb/README.md) uses Keystone.kicad_pro and a converter on leads. Follow [validation](VALIDATION.md) and decisions D018–D020 for the present design. Dimensions remain provisional.
 
 ## Goal
 Design a custom PCB that replaces the functional role of the original TI-83 Plus keypad motherboard while integrating the keypad interface, compact ESP32-S3 control, power distribution, and clean connections to the Raspberry Pi.

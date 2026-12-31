@@ -1,0 +1,19 @@
+name: Calculator tests
+on:
+  push: {branches: [rev-a-zero2w]}
+  workflow_dispatch: {}
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - name: Install test dependencies
+        run: |
+            sudo apt-get update
+            sudo apt-get install -y python3-venv python3-tk python3-sympy g++
+            /usr/bin/python3 -m venv --system-site-packages .venv
+            .venv/bin/python -m pip install -r requirements.txt
+      - name: Run offline tests
+        run: PATH="$PWD/.venv/bin:$PATH" bash test.sh

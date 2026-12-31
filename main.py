@@ -1,14 +1,11 @@
 
 import tkinter as tk
-import sympy as sp
-import threading
-import base64
-import subprocess
 import queue
+import threading
 import time
 import serial
-from pathlib import Path
-from openai import OpenAI
+
+from handheld import Session, SetupError, capture, evaluate, request, setting
 
 # =========================================================
 # MAIN WINDOW
@@ -42,17 +39,6 @@ angle_mode = tk.StringVar(value="DEG")
 
 active_scroll_widget = None
 current_screen = "home"
-
-# Temporary CAMERA session memory
-image_paths = []
-camera_saved_answer = ""
-camera_last_activity = 0
-camera_method = "GENERAL"
-
-ECE361_METHOD_FILE = Path("/home/n_kevin123/AI_Calculator/ece361_method.txt")
-
-client = OpenAI()
-
 
 def friendly_error(error, source="ai"):
     """Turn technical Python/API errors into simple user messages."""
@@ -93,6 +79,9 @@ def friendly_error(error, source="ai"):
             "Check Wi-Fi and try again."
         )
 
+    if getattr(error, "status_code", None) == 404:
+        return "Model unavailable. Check OPENAI_MODEL."
+
     # API credit, quota, or rate-limit problem
     if (
         "rate" in error_type
@@ -117,8 +106,10 @@ def friendly_error(error, source="ai"):
 # =========================================================
 
 def clear_screen():
-    global active_scroll_widget
-
+    global active_scroll_widget, refresh, shifted
+    refresh = None
+    shifted = False
+    actions.clear()
     active_scroll_widget = None
 
     for widget in content.winfo_children():
@@ -169,6 +160,8 @@ def show_home():
     make_home_button("AI", show_ai)
     make_home_button("CAMERA", show_camera)
     make_home_button("ENGINEERING", show_engineering)
+    tk.Button(content, text="EXIT TO DESKTOP", command=root.destroy,
+              font=("Arial", -15, "bold")).pack(pady=6)
 
 
 # =========================================================
@@ -176,6 +169,8 @@ def show_home():
 # =========================================================
 
 def insert_value(value):
+    if expression.get() == "ERROR":
+        clear_calc()
     expression.set(expression.get() + value)
 
 
@@ -198,50 +193,8 @@ def toggle_angle():
 
 def calculate():
     try:
-        text = expression.get()
-
-        text = text.replace("^", "**")
-        text = text.replace("×", "*")
-        text = text.replace("÷", "/")
-
-        if angle_mode.get() == "DEG":
-
-            def sin_func(x):
-                return sp.sin(sp.pi * x / 180)
-
-            def cos_func(x):
-                return sp.cos(sp.pi * x / 180)
-
-            def tan_func(x):
-                return sp.tan(sp.pi * x / 180)
-
-        else:
-            sin_func = sp.sin
-            cos_func = sp.cos
-            tan_func = sp.tan
-
-        functions = {
-            "sin": sin_func,
-            "cos": cos_func,
-            "tan": tan_func,
-            "sqrt": sp.sqrt,
-            "log": lambda x: sp.log(x, 10),
-            "ln": sp.log,
-            "pi": sp.pi,
-            "e": sp.E
-        }
-
-        result = sp.sympify(text, locals=functions)
-
-        if result.is_number:
-            value = float(sp.N(result, 12))
-            display_result = f"{value:.12g}"
-        else:
-            display_result = str(result)
-
-        expression.set(display_result)
-
-    except Exception:
+        expression.set(evaluate(expression.get(), angle_mode.get()))
+    except (ValueError, TypeError, ArithmeticError, SyntaxError, RecursionError):
         expression.set("ERROR")
 
 
@@ -275,18 +228,27 @@ def show_calc():
         font=("Arial", 13, "bold")
     ).pack(side="right")
 
-    tk.Entry(
+    entry = tk.Entry(
         content,
         textvariable=expression,
         font=("Arial", 24),
         justify="left",
         bd=5
-    ).pack(
+    )
+    entry.pack(
         fill="x",
         padx=12,
         pady=(4, 10),
         ipady=10
     )
+
+    def scroll_end():
+        if entry.winfo_exists():
+            entry.icursor('end')
+            entry.xview_moveto(1.0)
+    trace_id = expression.trace_add('write', lambda *_: root.after_idle(scroll_end))
+    entry.bind('<Destroy>', lambda event: expression.trace_remove('write', trace_id))
+    root.after_idle(scroll_end)
 
     keypad = tk.Frame(content, bg="#151515")
     keypad.pack(
@@ -744,12 +706,13 @@ def show_engineering():
         "CONSTANTS"
     ]
 
-    for category in categories:
+    for i, category in enumerate(categories, 1):
+        actions[str(i)] = lambda c=category: show_formula_sheet(c)
         tk.Button(
             content,
-            text=category,
+            text=f"{i}   {category}",
             command=lambda c=category: show_formula_sheet(c),
-            font=("Arial", 15, "bold")
+            font=("Arial", -19, "bold")
         ).pack(
             fill="x",
             padx=45,
@@ -776,7 +739,8 @@ def show_formula_sheet(category):
     tk.Label(
         top,
         text=category,
-        font=("Arial", 20, "bold"),
+        font=("Arial", -20, "bold"),
+        wraplength=280,
         fg="white",
         bg="#151515"
     ).pack(side="left", padx=20)
@@ -820,670 +784,205 @@ def show_formula_sheet(category):
 
 
 # =========================================================
-# AI / CAMERA PLACEHOLDERS
-# =========================================================
+# Workers only publish queue entries. Tk owns all state and widgets.
+completions = queue.Queue()
+camera = Session()
+ai = Session()
+actions = {}
+refresh = None
+draft = ''
+shifted = False
+help_text = ('Take up to 3 photos of one problem, in page order.\n\n'
+             'SOLVE sends the photos to OpenAI. ECE 361 also sends the course method. '
+             'Clear removes the local session. It expires after 15 minutes.')
 
-def show_basic_mode(title, message):
-    clear_screen()
 
-    tk.Label(
-        content,
-        text=title,
-        font=("Arial", 26, "bold"),
-        fg="white",
-        bg="#151515"
-    ).pack(pady=(80, 30))
+def background(state, action, job):
+    token = state.start(action)
+    if token is None:
+        return
+    refresh()
 
-    tk.Label(
-        content,
-        text=message,
-        font=("Arial", 16),
-        fg="white",
-        bg="#151515",
-        wraplength=400
-    ).pack(pady=20)
+    def run():
+        try:
+            result, error = job(), ''
+        except SetupError as exc:
+            result, error = None, str(exc)
+        except Exception as exc:
+            result = None
+            error = friendly_error(exc, 'camera' if action == 'capture' else 'ai')
+        completions.put((state, token, result, error))
+    threading.Thread(target=run, daemon=True).start()
 
-    tk.Button(
-        content,
-        text="← BACK",
-        command=show_home,
-        font=("Arial", 16, "bold"),
-        width=12,
-        height=2
-    ).pack(pady=50)
+
+def tick():
+    while True:
+        try:
+            state, token, result, error = completions.get_nowait()
+        except queue.Empty:
+            break
+        state.finish(token, result, error)
+        if refresh and ((state is camera and current_screen == 'camera') or
+                        (state is ai and current_screen == 'ai')):
+            refresh()
+    for state, screen in ((camera, 'camera'), (ai, 'ai')):
+        if state.expire() and current_screen == screen and refresh:
+            refresh()
+    root.after(150, tick)
+
+
+def bar(title):
+    top = tk.Frame(content, bg='#151515')
+    top.pack(fill='x', padx=10, pady=8)
+    tk.Button(top, text='HOME', command=show_home,
+              font=('Arial', -17, 'bold')).pack(side='left')
+    tk.Label(top, text=title, font=('Arial', -23, 'bold'),
+             bg='#151515', fg='white').pack(side='left', padx=12)
+
+
+def row(items):
+    strip = tk.Frame(content, bg='#151515')
+    strip.pack(fill='x', padx=7, pady=4)
+    buttons = []
+    for i, (label, fn) in enumerate(items):
+        strip.grid_columnconfigure(i, weight=1, uniform='button')
+        button = tk.Button(strip, text=label, command=fn,
+                           font=('Arial', -17, 'bold'), height=1)
+        button.grid(row=0, column=i, sticky='nsew', padx=3, ipady=6)
+        buttons.append(button)
+    return buttons
+
+
+def output():
+    global active_scroll_widget
+    box = tk.Text(content, font=('Arial', -18), wrap='word', height=1,
+                  padx=10, pady=8, bg='#f2f5f4')
+    box.pack(fill='both', expand=True, padx=10, pady=5)
+    active_scroll_widget = box
+
+    def display(text):
+        box.configure(state='normal')
+        box.delete('1.0', 'end')
+        box.insert('1.0', text)
+        box.yview_moveto(0)
+        box.configure(state='disabled')
+    return display
 
 
 def show_camera():
-    global current_screen, camera_saved_answer, camera_last_activity
-    current_screen = "camera"
+    global current_screen, refresh
     clear_screen()
+    current_screen = 'camera'
+    camera.expire()
+    bar('CAMERA')
+    status = tk.Label(content, font=('Arial', -17, 'bold'), fg='#88e4c8', bg='#151515')
+    status.pack(pady=4)
+    display = output()
 
-    top = tk.Frame(content, bg="#151515")
-    top.pack(fill="x", padx=10, pady=10)
+    def choose(name):
+        camera.select(name)
+        render()
 
-    tk.Button(
-        top,
-        text="HOME",
-        command=show_home,
-        font=("Arial", 13, "bold")
-    ).pack(side="left")
+    def add():
+        background(camera, 'capture', capture)
 
-    tk.Label(
-        top,
-        text="CAMERA MODE",
-        font=("Arial", 20, "bold"),
-        fg="white",
-        bg="#151515"
-    ).pack(side="left", padx=15)
-
-    status_label = tk.Label(
-        content,
-        text="Problem images: 0 / 3",
-        font=("Arial", 13, "bold"),
-        fg="white",
-        bg="#151515"
-    )
-    status_label.pack(pady=(4, 2))
-
-    tk.Label(
-        content,
-        text="Take up to 3 photos for one problem",
-        font=("Arial", 12),
-        fg="white",
-        bg="#151515"
-    ).pack(pady=(0, 6))
-
-    answer_box = tk.Text(
-        content,
-        font=("Arial", 13),
-        height=11,
-        wrap="word",
-        padx=10,
-        pady=8
-    )
-
-    answer_box.pack(
-        fill="both",
-        expand=True,
-        padx=10,
-        pady=4
-    )
-
-    global active_scroll_widget
-    active_scroll_widget = answer_box
-
-    if camera_saved_answer and time.time() - camera_last_activity <= 900:
-        answer_box.insert("1.0", camera_saved_answer)
-    else:
-        if camera_saved_answer:
-            camera_saved_answer = ""
-            camera_last_activity = 0
-            image_paths.clear()
-
-        answer_box.insert(
-            "1.0",
-            "Use TAKE / ADD PHOTO to capture one problem.\n\n"
-            "If the problem continues onto another page or picture, "
-            "add the next photo, then press SOLVE ALL PHOTOS."
-        )
-
-    method_row = tk.Frame(content, bg="#151515")
-    method_row.pack(fill="x", padx=10, pady=(2, 4))
-
-    method_label = tk.Label(
-        method_row,
-        text=f"METHOD: {camera_method}",
-        font=("Arial", 12, "bold"),
-        fg="white",
-        bg="#151515"
-    )
-    method_label.pack(side="left", padx=(0, 8))
-
-    def set_camera_method(method):
-        global camera_method
-        camera_method = method
-        method_label.config(text=f"METHOD: {camera_method}")
-
-    tk.Button(
-        method_row,
-        text="GENERAL",
-        command=lambda: set_camera_method("GENERAL"),
-        font=("Arial", 11, "bold")
-    ).pack(side="left", padx=3)
-
-    tk.Button(
-        method_row,
-        text="ECE 361",
-        command=lambda: set_camera_method("ECE 361"),
-        font=("Arial", 11, "bold")
-    ).pack(side="left", padx=3)
-
-    button_row = tk.Frame(content, bg="#151515")
-    button_row.pack(fill="x", padx=10, pady=(2, 4))
-
-    def update_camera_ui():
-        count = len(image_paths)
-
-        status_label.config(
-            text=f"Problem images: {count} / 3"
-        )
-
-        if count == 0:
-            take_button.config(
-                text="TAKE / ADD PHOTO",
-                state="normal"
-            )
-            solve_button.config(
-                text="SOLVE ALL PHOTOS",
-                state="disabled"
-            )
-            clear_button.config(
-                state="disabled"
-            )
-
-        elif count < 3:
-            take_button.config(
-                text="ADD PHOTO",
-                state="normal"
-            )
-            solve_button.config(
-                text="SOLVE ALL PHOTOS",
-                state="normal"
-            )
-            clear_button.config(
-                state="normal"
-            )
-
-        else:
-            take_button.config(
-                text="MAX 3 PHOTOS",
-                state="disabled"
-            )
-            solve_button.config(
-                text="SOLVE ALL PHOTOS",
-                state="normal"
-            )
-            clear_button.config(
-                state="normal"
-            )
-
-    def take_photo():
-
-        if len(image_paths) >= 3:
+    def solve():
+        camera.expire()
+        if not camera.photos:
+            render()
             return
+        photos, method = tuple(camera.photos), camera.method
+        background(camera, 'solve', lambda: request(photos=photos, method=method))
 
-        take_button.config(
-            state="disabled",
-            text="CAPTURING..."
-        )
-        solve_button.config(state="disabled")
-        clear_button.config(state="disabled")
+    def clear():
+        camera.clear()
+        render()
 
-        next_index = len(image_paths) + 1
+    methods = row([('GENERAL', lambda: choose('GENERAL')), ('ECE 361', lambda: choose('ECE 361'))])
+    take, send = row([('ADD PHOTO', add), ('SOLVE ALL', solve)])
+    row([('CLEAR PHOTOS', clear)])
 
-        answer_box.delete("1.0", "end")
-        answer_box.insert(
-            "1.0",
-            f"Taking photo {next_index}..."
-        )
+    def render():
+        count = len(camera.photos)
+        status.config(text=f'{camera.method}    •    {count} / 3 photos')
+        for i, button in enumerate(methods):
+            button.config(state='disabled' if camera.busy else 'normal',
+                          relief='sunken' if i == (camera.method == 'ECE 361') else 'raised')
+        take.config(state='disabled' if camera.busy or count >= 3 else 'normal')
+        send.config(state='disabled' if camera.busy or not count else 'normal')
+        info = {'capture': 'Taking photo…', 'solve': 'Reading all photos…'}.get(camera.busy)
+        text = camera.answer or (f'Photo {count} captured.\n\n' if count else '') + help_text
+        display(info or ((camera.message + '\n\n' if camera.message else '') + text))
+    refresh = render
+    actions.update(PHOTO=add, ENTER=solve, CLEAR=clear, LEFT=lambda: choose('GENERAL'),
+                   RIGHT=lambda: choose('ECE 361'))
+    render()
 
-        def capture_worker():
-
-            try:
-                image_path = (
-                    f"/home/n_kevin123/AI_Calculator/"
-                    f"camera_capture_{next_index}.jpg"
-                )
-
-                subprocess.run(
-                    [
-                        "rpicam-still",
-                        "-n",
-                        "--timeout",
-                        "1000",
-                        "-o",
-                        image_path
-                    ],
-                    check=True
-                )
-
-                def capture_done():
-                    image_paths.append(image_path)
-
-                    answer_box.delete("1.0", "end")
-                    answer_box.insert(
-                        "1.0",
-                        f"Captured photo {next_index} successfully.\n\n"
-                        "Add another photo if the problem continues,\n"
-                        "or press SOLVE ALL PHOTOS."
-                    )
-
-                    update_camera_ui()
-
-                root.after(0, capture_done)
-
-            except Exception as error:
-                error_message = friendly_error(error, "camera")
-
-                def capture_error():
-                    answer_box.delete("1.0", "end")
-                    answer_box.insert(
-                        "1.0",
-                        error_message
-                    )
-                    update_camera_ui()
-
-                root.after(0, capture_error)
-
-        threading.Thread(
-            target=capture_worker,
-            daemon=True
-        ).start()
-
-    def solve_all_photos():
-
-        if not image_paths:
-            return
-
-        take_button.config(state="disabled")
-        solve_button.config(
-            state="disabled",
-            text="SOLVING..."
-        )
-        clear_button.config(state="disabled")
-
-        answer_box.delete("1.0", "end")
-        answer_box.insert(
-            "1.0",
-            "Reading all photos..."
-        )
-
-        def solve_worker():
-
-            try:
-                course_method = ""
-
-                if camera_method == "ECE 361":
-                    try:
-                        course_method = ECE361_METHOD_FILE.read_text().strip()
-                    except Exception:
-                        course_method = ""
-
-                method_instructions = ""
-
-                if camera_method == "ECE 361" and course_method:
-                    method_instructions = (
-                        "ECE 361 COURSE MODE IS ACTIVE.\n"
-                        "Follow the professor's stored method, notation, "
-                        "equation order, and solution style exactly.\n"
-                        "Do not replace the stored method with a shortcut "
-                        "or a different valid method.\n\n"
-                        "STORED ECE 361 METHOD AND EXAMPLES:\n"
-                        + course_method
-                        + "\n\nEND OF ECE 361 METHOD.\n\n"
-                    )
-
-                content_items = [
-                    {
-                        "type": "input_text",
-                        "text": method_instructions + """
-You are an engineering calculator tutor.
-
-These images belong to ONE continuous engineering or math problem.
-
-IMPORTANT:
-- Read the images in the exact order provided.
-- The problem may continue from one image to the next.
-- Combine all information across the images before solving.
-- Do not treat them as separate problems.
-
-USE PLAIN TEXT ONLY.
-
-Never use Markdown or LaTeX.
-Never use # headings.
-Never use backslash math commands.
-
-Use normal engineering symbols:
-π
-Ω
-µ
-×
-÷
-√
-
-For numerical problems, use this exact style UNLESS ECE 361 COURSE MODE IS ACTIVE.
-When ECE 361 COURSE MODE is active, follow the stored ECE 361 method, notation, and equation order instead.
-
-Given:
-List known values and units.
-
-Formula:
-Write the formula.
-
-Convert:
-Show unit conversions if necessary.
-
-Substitute:
-Insert the numbers.
-
-Solve:
-Show the important calculation.
-
-Answer:
-Give the final answer with units.
-
-Keep everything short and easy to read.
-
-If part of the problem is unclear or missing,
-say exactly what is unclear instead of guessing.
-"""
-                    }
-                ]
-
-                for image_path in image_paths:
-                    with open(image_path, "rb") as image_file:
-                        image_data = base64.b64encode(
-                            image_file.read()
-                        ).decode("utf-8")
-
-                    content_items.append(
-                        {
-                            "type": "input_image",
-                            "image_url":
-                                "data:image/jpeg;base64," + image_data,
-                            "detail": "high"
-                        }
-                    )
-
-                response = client.responses.create(
-                    model="gpt-6-astra",
-                    input=[
-                        {
-                            "role": "user",
-                            "content": content_items
-                        }
-                    ]
-                )
-
-                answer = response.output_text
-
-            except Exception as error:
-                answer = friendly_error(error)
-
-            def solve_done():
-                global camera_saved_answer, camera_last_activity
-
-                camera_saved_answer = answer
-                camera_last_activity = time.time()
-
-                answer_box.delete("1.0", "end")
-                answer_box.insert("1.0", answer)
-                update_camera_ui()
-
-            root.after(0, solve_done)
-
-        threading.Thread(
-            target=solve_worker,
-            daemon=True
-        ).start()
-
-    def clear_photos():
-        global camera_saved_answer, camera_last_activity
-
-        image_paths.clear()
-        camera_saved_answer = ""
-        camera_last_activity = 0
-
-        answer_box.delete("1.0", "end")
-        answer_box.insert(
-            "1.0",
-            "Use TAKE / ADD PHOTO to capture one problem.\n\n"
-            "If the problem continues onto another page or picture, "
-            "add the next photo, then press SOLVE ALL PHOTOS."
-        )
-        update_camera_ui()
-
-    take_button = tk.Button(
-        button_row,
-        text="TAKE / ADD PHOTO",
-        command=take_photo,
-        font=("Arial", 12, "bold"),
-        height=1
-    )
-    take_button.pack(
-        side="left",
-        expand=True,
-        fill="x",
-        padx=(0, 4)
-    )
-
-    solve_button = tk.Button(
-        button_row,
-        text="SOLVE ALL PHOTOS",
-        command=solve_all_photos,
-        font=("Arial", 12, "bold"),
-        height=1
-    )
-    solve_button.pack(
-        side="left",
-        expand=True,
-        fill="x",
-        padx=(4, 0)
-    )
-
-    clear_button = tk.Button(
-        content,
-        text="CLEAR PHOTOS",
-        command=clear_photos,
-        font=("Arial", 12, "bold"),
-        height=1
-    )
-    clear_button.pack(
-        fill="x",
-        padx=10,
-        pady=(0, 6)
-    )
-
-    update_camera_ui()
 
 def show_ai():
-    global current_screen
-    current_screen = "ai"
+    global current_screen, refresh
     clear_screen()
+    current_screen = 'ai'
+    ai.expire()
+    bar('ASK AI')
+    question = tk.Text(content, font=('Arial', -18), height=3, wrap='word', padx=7, pady=6)
+    question.pack(fill='x', padx=10, pady=4)
+    question.insert('1.0', draft)
 
-    top = tk.Frame(content, bg="#151515")
-    top.pack(fill="x", padx=10, pady=10)
+    def remember(event=None):
+        global draft
+        draft = question.get('1.0', 'end-1c')
+        question.edit_modified(False)
+    question.edit_modified(False)
+    question.bind('<<Modified>>', remember)
+    display = output()
 
-    tk.Button(
-        top,
-        text="HOME",
-        command=show_home,
-        font=("Arial", 13, "bold")
-    ).pack(side="left")
+    def ask():
+        remember()
+        prompt = draft.strip()
+        if prompt:
+            background(ai, 'ask', lambda: request(question=prompt))
 
-    tk.Label(
-        top,
-        text="AI MODE",
-        font=("Arial", 20, "bold"),
-        fg="white",
-        bg="#151515"
-    ).pack(side="left", padx=22)
+    def clear():
+        ai.clear()
+        question.delete('1.0', 'end')
+        remember()
+        render()
 
-    tk.Label(
-        content,
-        text="ASK AI",
-        font=("Arial", 13, "bold"),
-        fg="gray",
-        bg="#151515"
-    ).pack(pady=(3, 2))
+    def type_value(s):
+        if s == 'DEL':
+            question.delete('insert-1c', 'insert')
+        else:
+            question.insert('insert', s)
+        question.see('insert')
+        remember()
 
-    question_box = tk.Text(
-        content,
-        font=("Arial", 14),
-        height=3,
-        wrap="word",
-        padx=10,
-        pady=8
-    )
+    keyboard = tk.Frame(content, bg='#151515')
 
-    question_box.pack(
-        fill="x",
-        padx=10,
-        pady=4
-    )
+    def toggle():
+        if keyboard.winfo_manager():
+            keyboard.pack_forget()
+        else:
+            keyboard.pack(fill='x', padx=5, pady=3)
+    ask_btn, _, _ = row([('ASK AI', ask), ('KEYS', toggle), ('CLEAR', clear)])
+    for j, chars in enumerate(['1234567890', 'qwertyuiop', 'asdfghjkl?', 'zxcvbnm.-+', ['Space','⌫','/','*','=','(',')',',','^','%']]):
+        for i, char in enumerate(chars):
+            keyboard.grid_columnconfigure(i, weight=1, uniform='key')
+            val = {'Space': ' ', '⌫': 'DEL'}.get(char, char)
+            tk.Button(keyboard, text=char, width=1, font=('Arial', -12 if char == 'Space' else -17),
+                      command=lambda v=val: type_value(v)).grid(row=j, column=i, sticky='nsew', ipady=3)
 
-    tk.Label(
-        content,
-        text="RESPONSE",
-        font=("Arial", 12, "bold"),
-        fg="white",
-        bg="#151515"
-    ).pack(pady=(3, 2))
-
-    answer_box = tk.Text(
-        content,
-        font=("Arial", 13),
-        height=8,
-        wrap="word",
-        padx=10,
-        pady=8
-    )
-
-    answer_box.pack(
-        fill="both",
-        expand=True,
-        padx=10,
-        pady=3
-    )
-
-    global active_scroll_widget
-    active_scroll_widget = answer_box
-
-    def ask_ai():
-
-        question = question_box.get(
-            "1.0",
-            "end"
-        ).strip()
-
-        if not question:
-            return
-
-        answer_box.delete("1.0", "end")
-        answer_box.insert("1.0", "Thinking...")
-
-        ask_button.config(
-            state="disabled",
-            text="THINKING..."
-        )
+    def render():
+        ask_btn.config(state='disabled' if ai.busy else 'normal')
+        display('Thinking…' if ai.busy else ai.message or ai.answer or
+                'Tap KEYS to type. ASK AI sends your question to OpenAI.')
+    refresh = render
+    actions.update(ENTER=ask, CLEAR=clear, ALPHA=toggle, TYPE=type_value,
+                   LEFT=lambda: question.mark_set('insert','insert-1c'),
+                   RIGHT=lambda: question.mark_set('insert','insert+1c'))
+    render()
 
 
-        def worker():
-
-            try:
-
-                prompt = rf"""
-You are an engineering calculator tutor.
-
-IMPORTANT:
-Your response is displayed on a small calculator screen.
-
-USE PLAIN TEXT ONLY.
-
-Never use Markdown or LaTeX.
-Never use # headings.
-Never use **bold**.
-Never use \frac, \text, \(, \), \[, or \].
-
-Use normal engineering symbols:
-π
-Ω
-µ
-×
-÷
-√
-
-For numerical problems, use this format:
-
-Given:
-List the known values and units.
-
-Formula:
-Write the formula in normal calculator notation.
-
-Convert:
-Show unit conversions if needed.
-
-Substitute:
-Insert the numbers into the formula.
-
-Solve:
-Show the important calculation.
-
-Answer:
-Give the final answer with units.
-
-Keep everything short and easy to read.
-Do not use long paragraphs.
-
-Question:
-{question}
-"""
-
-                response = client.responses.create(
-                    model="gpt-6-astra",
-                    input=prompt
-                )
-
-                answer = response.output_text
-
-            except Exception as error:
-                answer = friendly_error(error)
-
-            def update():
-
-                answer_box.delete("1.0", "end")
-                answer_box.insert("1.0", answer)
-
-                ask_button.config(
-                    state="normal",
-                    text="ASK AI"
-                )
-
-            root.after(0, update)
-
-        threading.Thread(
-            target=worker,
-            daemon=True
-        ).start()
-
-    ask_button = tk.Button(
-        content,
-        text="ASK AI",
-        command=ask_ai,
-        font=("Arial", 14, "bold"),
-        height=1
-    )
-
-    ask_button.pack(
-        fill="x",
-        padx=10,
-        pady=4
-    )
-
-    def clear_ai():
-
-        question_box.delete("1.0", "end")
-        answer_box.delete("1.0", "end")
-
-    tk.Button(
-        content,
-        text="CLEAR",
-        command=clear_ai,
-        font=("Arial", 10, "bold")
-    ).pack(pady=3)
-
-# =========================================================
 # ESP32 PHYSICAL KEYPAD
 # =========================================================
 
@@ -1499,6 +998,20 @@ def handle_esp32_key(message):
     if message == "KEY:DOWN":
         if active_scroll_widget is not None:
             active_scroll_widget.yview_scroll(3, "units")
+        return
+
+    key = message.removeprefix("KEY:")
+    if key in actions and key != "TYPE":
+        actions[key]()
+        return
+    if key == "CALC":
+        show_calc()
+        return
+    if key == "STATS":
+        show_formula_sheet("PROBABILITY")
+        return
+    if key == "APPS":
+        show_engineering()
         return
 
     # Mode / navigation keys
@@ -1518,29 +1031,44 @@ def handle_esp32_key(message):
         show_engineering()
         return
 
-    # Calculator control keys
-    if message == "KEY:ENTER":
-        calculate()
-        return
-
-    if message == "KEY:CLEAR":
-        clear_calc()
-        return
-
-    if message == "KEY:BACK":
+    if key == "BACK":
         if current_screen == "calc":
             backspace()
-
         elif current_screen == "formula":
             show_engineering()
-
         elif current_screen in ("ai", "camera", "engineering"):
             show_home()
-
         return
 
-    if message == "KEY:ANGLE":
-        toggle_angle()
+    if current_screen == "home" and (key.isdigit() or key == "ENTER"):
+        show_calc()
+        if key == "ENTER":
+            return
+    if current_screen == "calc":
+        global shifted
+        if key == "SHIFT":
+            shifted = not shifted
+            return
+        if shifted:
+            shifted = False
+            if key == "SQUARE":
+                insert_value("sqrt(")
+                return
+            if key == "POW":
+                insert_value("pi")
+                return
+        if key == "COMMA":
+            return
+        if key == "ENTER":
+            calculate()
+            return
+        if key == "ANGLE":
+            toggle_angle()
+            return
+        if key == "CLEAR":
+            clear_calc()
+            return
+    elif current_screen != "ai":
         return
 
     # Calculator entry keys
@@ -1575,20 +1103,36 @@ def handle_esp32_key(message):
         "KEY:LOG": "log(",
         "KEY:LN": "ln(",
         "KEY:PI": "pi",
-        "KEY:E": "e"
+        "KEY:E": "e",
+        "KEY:INV": "^(-1)", "KEY:SQUARE": "^2", "KEY:NEG": "-",
+        "KEY:X": "x", "KEY:COMMA": ","
     }
 
     value = key_map.get(message)
 
     if value is not None:
-        insert_value(value)
+        if current_screen == "ai":
+            actions["TYPE"](value)
+        else:
+            insert_value(value)
+
+
+def read_key(port):
+    frame = port.read_until(size=64)
+    if not frame.endswith(b'\n'):
+        return None
+    try:
+        line = frame.decode('ascii').rstrip('\r\n')
+    except UnicodeDecodeError:
+        return None
+    if line.startswith('KEY:') and line[4:].isalnum():
+        return line
+    return None
 
 
 def esp32_serial_worker():
-    ports = [
-        "/dev/ttyACM0",
-        "/dev/ttyUSB0"
-    ]
+    configured = setting("KEYPAD_PORT")
+    ports = [configured] if configured else ["/dev/ttyACM0", "/dev/ttyUSB0"]
 
     while True:
         connection = None
@@ -1610,11 +1154,8 @@ def esp32_serial_worker():
 
         try:
             while True:
-                line = connection.readline().decode(
-                    errors="ignore"
-                ).strip()
-
-                if line.startswith("KEY:"):
+                line = read_key(connection)
+                if line:
                     esp32_key_queue.put(line)
 
         except Exception:
@@ -1642,13 +1183,9 @@ def poll_esp32_keys():
 # START
 # =========================================================
 
-show_home()
-
-threading.Thread(
-    target=esp32_serial_worker,
-    daemon=True
-).start()
-
-poll_esp32_keys()
-
-root.mainloop()
+if __name__ == "__main__":
+    show_home()
+    tick()
+    threading.Thread(target=esp32_serial_worker, daemon=True).start()
+    poll_esp32_keys()
+    root.mainloop()
